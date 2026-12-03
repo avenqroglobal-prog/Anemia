@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3f7d6e">
+<meta name="description" content="AnemiaCheck — a non-invasive smartphone screening tool for anemia, using conjunctiva photo analysis.">
+<title>AnemiaCheck — Non-Invasive Screening</title>
+
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ============ App Shell ============ -->
+<div id="app">
+
+  <!-- Lock screen (shown before the app shell when App Lock is enabled) -->
+  <div id="lockScreen" class="lock-screen" hidden>
+    <div class="lock-card">
+      <div class="lock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26"><rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+      </div>
+      <p class="lock-title" id="lockTitle" data-i18n="lock.title">Enter PIN</p>
+      <div class="lock-dots" id="lockDots">
+        <span class="lock-dot"></span><span class="lock-dot"></span><span class="lock-dot"></span><span class="lock-dot"></span>
+      </div>
+      <p class="lock-error" id="lockError" hidden></p>
+      <div class="lock-keypad" id="lockKeypad">
+        <button type="button" data-key="1">1</button>
+        <button type="button" data-key="2">2</button>
+        <button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button>
+        <button type="button" data-key="5">5</button>
+        <button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button>
+        <button type="button" data-key="8">8</button>
+        <button type="button" data-key="9">9</button>
+        <span></span>
+        <button type="button" data-key="0">0</button>
+        <button type="button" data-key="back" aria-label="Backspace">⌫</button>
+      </div>
+      <button type="button" class="lock-cancel" id="lockCancelBtn" data-i18n="lock.cancel" hidden>Cancel</button>
+    </div>
+  </div>
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 21s-7.5-4.6-10-9.5C.4 8 2 4 6 4c2 0 3.6 1.1 4.5 2.7C11.4 5.1 13 4 15 4c4 0 5.6 4 4 7.5C19.5 16.4 12 21 12 21z" fill="currentColor"/></svg>
+      </span>
+      <span data-i18n="app.name">AnemiaCheck</span>
+    </div>
+    <button class="icon-btn" id="installBtn" hidden aria-label="Install app">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 3v10.5m0 0-4-4m4 4 4-4M5 19h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="app.install">Install</span>
+    </button>
+  </header>
+
+  <!-- Offline / install toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Service-worker update banner -->
+  <div id="updateBanner" class="update-banner" hidden>
+    <span data-i18n="toast.updateAvailable">A new version is ready — tap to update</span>
+  </div>
+
+  <!-- ================= HOME SCREEN ================= -->
+  <section class="screen" id="screen-home" data-screen>
+    <div class="hero">
+      <svg class="hero-bg" viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--hero-a)"/>
+            <stop offset="100%" stop-color="var(--hero-b)"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="400" fill="url(#heroGrad)"/>
+        <path d="M-20 300 L40 300 L55 220 L70 340 L85 260 L100 300 L180 300 L195 220 L210 340 L225 260 L240 300 L320 300 L335 220 L350 340 L365 260 L380 300 L460 300 L475 220 L490 340 L505 260 L520 300 L600 300 L615 220 L630 340 L645 260 L660 300 L740 300 L755 220 L770 340 L785 260 L800 300 L820 300" fill="none" stroke="var(--hero-line)" stroke-width="3" opacity="0.5" stroke-linejoin="round"/>
+        <circle cx="680" cy="90" r="70" fill="var(--hero-dot)" opacity="0.18"/>
+        <circle cx="90" cy="80" r="40" fill="var(--hero-dot)" opacity="0.14"/>
+      </svg>
+      <div class="hero-content">
+        <p class="eyebrow" data-i18n="home.eyebrow">Screening tool · v1.1</p>
+        <h1 data-i18n="home.title">Check for signs of anemia with just a photo.</h1>
+        <p class="lede" data-i18n="home.lede">AnemiaCheck analyzes the colour of your inner eyelid to flag possible anemia — no blood draw, no lab visit. Fast, private, and works on your phone.</p>
+        <button class="btn btn-primary btn-lg" data-nav="precheck" data-i18n="home.cta">Start a screening</button>
+        <p class="hero-note" data-i18n="home.note">Takes about 60 seconds · 3 quick photos for accuracy · Nothing leaves your device</p>
+      </div>
+    </div>
+
+    <div class="cards-row">
+      <div class="info-card">
+        <div class="info-icon">1</div>
+        <h3 data-i18n="home.step1Title">Pull down your eyelid</h3>
+        <p data-i18n="home.step1Body">Gently expose the inner surface of your lower eyelid in good, natural light.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">2</div>
+        <h3 data-i18n="home.step2Title">Align &amp; capture</h3>
+        <p data-i18n="home.step2Body">Fit your eye inside the guide oval — we take 3 quick shots and average them.</p>
+      </div>
+      <div class="info-card">
+        <div class="info-icon">3</div>
+        <h3 data-i18n="home.step3Title">Get your result</h3>
+        <p data-i18n="home.step3Body">We analyse the colour, factor in your risk profile, and flag anything urgent.</p>
+      </div>
+    </div>
+
+    <button class="secondary-link" id="jaundiceEntryBtn" type="button">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/></svg>
+      <span data-i18n="home.jaundiceLink">Also check for yellowing (jaundice) — optional</span>
+    </button>
+
+    <div class="disclaimer-box">
+      <strong data-i18n="home.disclaimerStrong">This is a screening aid, not a diagnosis.</strong>
+      <span data-i18n="home.disclaimerBody">AnemiaCheck estimates likelihood of pallor from image colour analysis. Always confirm with a blood test and a qualified clinician — especially if you feel unwell.</span>
+    </div>
+  </section>
+
+  <!-- ================= PRE-TEST CHECKLIST SCREEN ================= -->
+  <section class="screen" id="screen-precheck" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 data-i18n="precheck.title">Before you start</h2>
+    </div>
+
+    <div class="check-block">
+      <h3 data-i18n="precheck.confBlockTitle">Anything that might affect accuracy today?</h3>
+      <p class="check-sub" data-i18n="precheck.confBlockSub">These can temporarily change your colour reading — check any that apply so we can note it on your result.</p>
+      <label class="check-row"><input type="checkbox" data-confounder="cold_fever"><span data-i18n="precheck.conf.coldFever">I currently have a cold, fever, or flu</span></label>
+      <label class="check-row"><input type="checkbox" data-confounder="cold_hands"><span data-i18n="precheck.conf.coldHands">My hands/face feel cold right now</span></label>
+      <label class="check-row"><input type="checkbox" data-confounder="exercise"><span data-i18n="precheck.conf.exercise">I exercised in the last 30 minutes</span></label>
+      <label class="check-row"><input type="checkbox" data-confounder="makeup"><span data-i18n="precheck.conf.makeup">I'm wearing makeup near my eyes</span></label>
+    </div>
+
+    <div class="check-block">
+      <h3 data-i18n="precheck.symBlockTitle">Are you currently experiencing any of these?</h3>
+      <p class="check-sub" data-i18n="precheck.symBlockSub">Common, non-urgent</p>
+      <label class="check-row"><input type="checkbox" data-symptom="fatigue"><span data-i18n="precheck.sym.fatigue">Unusual tiredness or weakness</span></label>
+      <label class="check-row"><input type="checkbox" data-symptom="dizziness"><span data-i18n="precheck.sym.dizziness">Dizziness or light-headedness</span></label>
+      <label class="check-row"><input type="checkbox" data-symptom="cold_extremities"><span data-i18n="precheck.sym.coldExtremities">Cold hands or feet often</span></label>
+      <label class="check-row"><input type="checkbox" data-symptom="hair_nails"><span data-i18n="precheck.sym.hairNails">Brittle nails or unusual hair loss</span></label>
+      <label class="check-row"><input type="checkbox" data-symptom="pica"><span data-i18n="precheck.sym.pica">Craving ice, dirt, or starch</span></label>
+
+      <p class="check-sub check-sub-urgent" data-i18n="precheck.urgentSub">If any of these are true right now — please note it, and consider urgent care regardless of your photo result</p>
+      <label class="check-row check-row-urgent"><input type="checkbox" data-symptom-urgent="chest_pain"><span data-i18n="precheck.urgent.chestPain">Chest pain</span></label>
+      <label class="check-row check-row-urgent"><input type="checkbox" data-symptom-urgent="fainting"><span data-i18n="precheck.urgent.fainting">Fainting or lost consciousness recently</span></label>
+      <label class="check-row check-row-urgent"><input type="checkbox" data-symptom-urgent="breathless_rest"><span data-i18n="precheck.urgent.breathless">Severe shortness of breath at rest</span></label>
+    </div>
+
+    <button class="btn btn-primary btn-lg" data-nav="capture" id="precheckContinueBtn" data-i18n="precheck.continue">Continue to camera</button>
+  </section>
+
+  <!-- ================= CAPTURE SCREEN ================= -->
+  <section class="screen" id="screen-capture" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 id="captureTitle">Take a photo</h2>
+    </div>
+
+    <div class="shot-progress" id="shotProgress" hidden>
+      <span class="shot-dot" data-shot="1"></span>
+      <span class="shot-dot" data-shot="2"></span>
+      <span class="shot-dot" data-shot="3"></span>
+      <span class="shot-progress-label" id="shotProgressLabel">Shot 1 of 3</span>
+    </div>
+
+    <div class="camera-wrap">
+      <video id="video" playsinline autoplay muted></video>
+      <canvas id="frameCanvas" hidden></canvas>
+      <svg class="guide-overlay" id="guideConjunctiva" viewBox="0 0 400 400" aria-hidden="true">
+        <defs>
+          <mask id="guideMask">
+            <rect width="400" height="400" fill="white"/>
+            <ellipse cx="200" cy="200" rx="120" ry="70" fill="black"/>
+          </mask>
+        </defs>
+        <rect width="400" height="400" fill="rgba(20,20,20,0.45)" mask="url(#guideMask)"/>
+        <ellipse cx="200" cy="200" rx="120" ry="70" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="8 7" opacity="0.9"/>
+      </svg>
+      <svg class="guide-overlay" id="guideSclera" viewBox="0 0 400 400" aria-hidden="true" hidden>
+        <defs>
+          <mask id="guideMaskSclera">
+            <rect width="400" height="400" fill="white"/>
+            <ellipse cx="200" cy="200" rx="150" ry="95" fill="black"/>
+          </mask>
+        </defs>
+        <rect width="400" height="400" fill="rgba(20,20,20,0.45)" mask="url(#guideMaskSclera)"/>
+        <ellipse cx="200" cy="200" rx="150" ry="95" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="8 7" opacity="0.9"/>
+      </svg>
+      <p class="camera-hint" id="cameraHint">Pull your lower eyelid down and fit the pink inner surface inside the oval</p>
+      <p class="camera-settling" id="cameraSettling" data-i18n="capture.settling">Adjusting focus &amp; exposure…</p>
+    </div>
+
+    <div class="live-meter" id="liveMeter" hidden>
+      <span class="live-meter-dot" id="liveMeterDot"></span>
+      <span id="liveMeterText">Checking framing…</span>
+    </div>
+
+    <div id="cameraError" class="notice notice-warn" hidden></div>
+
+    <div class="capture-controls">
+      <button class="btn btn-outline" id="switchCamBtn" data-i18n="capture.switchCam">Switch camera</button>
+      <button class="shutter-btn" id="captureBtn" aria-label="Capture photo"></button>
+      <button class="btn btn-outline" id="uploadBtn" data-i18n="capture.upload">Upload photo</button>
+      <input type="file" id="fileInput" accept="image/*" hidden>
+    </div>
+    <button class="icon-btn torch-btn" id="torchBtn" hidden aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M9 2h6l-1 7h3l-8 13 2-9H7l2-11Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round"/></svg>
+      <span data-i18n="capture.flashlight">Flashlight</span>
+    </button>
+    <p class="upload-note" id="uploadNote" data-i18n="capture.uploadNote">Uploaded photos are analysed as a single shot (less precise than the 3-shot camera flow).</p>
+  </section>
+
+  <!-- ================= PROCESSING SCREEN ================= -->
+  <section class="screen" id="screen-processing" data-screen hidden>
+    <div class="processing-wrap">
+      <div class="pulse-ring"></div>
+      <p class="processing-text" id="processingText">Analysing colour &amp; pallor pattern…</p>
+    </div>
+  </section>
+
+  <!-- ================= QUALITY GATE SCREEN ================= -->
+  <section class="screen" id="screen-quality" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 data-i18n="quality.title">Photo needs a retake</h2>
+    </div>
+
+    <div class="quality-card">
+      <div class="quality-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 9v4m0 4h.01M10.3 3.86 1.8 18a1.5 1.5 0 0 0 1.3 2.25h17.8a1.5 1.5 0 0 0 1.3-2.25l-8.5-14.14a1.5 1.5 0 0 0-2.6 0Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <p class="quality-lead" data-i18n="quality.lead">This photo doesn't look reliable enough to analyse. Here's what we found:</p>
+      <ul class="quality-issues" id="qualityIssues"></ul>
+      <div class="quality-preview-wrap">
+        <canvas id="qualityCropPreview" width="160" height="100"></canvas>
+        <span class="quality-preview-label" data-i18n="quality.previewLabel">What was inside the guide oval</span>
+      </div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-primary" data-nav="capture" data-i18n="quality.retake">Retake photo</button>
+      <button class="btn btn-outline" id="useAnywayBtn" data-i18n="quality.useAnyway">Use it anyway</button>
+    </div>
+    <p class="quality-footnote" data-i18n="quality.footnote">Results from a flagged photo are shown greyed out with a warning, since the reading may not be accurate.</p>
+  </section>
+
+  <!-- ================= RESULT SCREEN ================= -->
+  <section class="screen" id="screen-result" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 data-i18n="result.title">Your result</h2>
+    </div>
+
+    <div class="notice notice-urgent" id="urgentNotice" hidden>
+      <strong data-i18n="result.urgentStrong">Please seek prompt medical care.</strong> <span id="urgentNoticeText"></span>
+    </div>
+
+    <div class="notice notice-warn" id="unreliableNotice" hidden>
+      <strong data-i18n="result.unreliableStrong">Low-confidence result.</strong>
+      <span data-i18n="result.unreliableBody">This photo failed our quality check and was used anyway — treat this reading as unreliable and retake under better conditions before trusting it.</span>
+    </div>
+
+    <div class="notice notice-warn" id="inconsistentNotice" hidden>
+      <strong data-i18n="result.inconsistentStrong">Shots didn't agree closely.</strong> <span id="inconsistentNoticeText"></span>
+    </div>
+
+    <div class="result-card" id="resultCard">
+      <div class="result-crop-wrap">
+        <canvas id="cropPreview" width="160" height="100"></canvas>
+      </div>
+      <div class="result-main">
+        <div class="result-badge-row">
+          <div class="result-badge" id="resultBadge">—</div>
+          <span class="confidence-pill" id="confidencePill" title="How much this specific reading can be trusted, based on photo quality and shot agreement">
+            <span class="confidence-dot" id="confidenceDot"></span>
+            <span id="confidenceText">—</span>
+          </span>
+        </div>
+        <p class="result-label" id="resultLabel">—</p>
+        <p class="result-sub" id="resultSub">—</p>
+      </div>
+    </div>
+    <ul class="confidence-reasons" id="confidenceReasons" hidden></ul>
+    <p class="estimator-agreement-note" id="estimatorAgreementNote" hidden></p>
+    <p class="confidence-evidence-note" id="confidenceEvidenceNote" data-i18n="result.evidenceNote">Comparable published camera-based methods report roughly 75% accuracy against lab blood tests, with an error margin of several g/dL — this is a screening signal, not a lab-equivalent measurement.</p>
+
+    <div class="notice notice-info" id="riskContextNotice" hidden></div>
+    <div class="notice notice-info" id="confounderNotice" hidden></div>
+    <div class="notice notice-info" id="trendNoticeResult" hidden></div>
+    <div class="notice notice-info" id="baselineNoticeResult" hidden></div>
+
+    <div class="metric-grid">
+      <div class="metric-tile">
+        <span class="metric-name" id="metricPallorLabel" data-i18n="result.metricPallor">Pallor Index</span>
+        <span class="metric-value" id="metricPallor">—</span>
+      </div>
+      <div class="metric-tile">
+        <span class="metric-name" data-i18n="result.metricL">Lightness (L*)</span>
+        <span class="metric-value" id="metricL">—</span>
+      </div>
+      <div class="metric-tile">
+        <span class="metric-name" id="metricAlabel" data-i18n="result.metricRedness">Redness (a*)</span>
+        <span class="metric-value" id="metricA">—</span>
+      </div>
+      <div class="metric-tile">
+        <span class="metric-name" id="metricITAlabel" data-i18n="result.metricITA">Skin-tone (ITA)</span>
+        <span class="metric-value" id="metricITA">—</span>
+      </div>
+    </div>
+
+    <div class="notice notice-info" id="howToReadNotice">
+      <strong data-i18n="result.howToReadStrong">How to read this:</strong>
+      <span id="howToReadBefore"></span><a href="#" data-nav="about" id="howToReadLink" data-i18n="result.howToReadLink">About &amp; Roadmap</a><span id="howToReadAfter"></span>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn btn-primary" id="saveResultBtn" data-i18n="result.save">Save to history</button>
+      <button class="btn btn-outline" data-nav="capture" data-i18n="result.testAgain">Test again</button>
+    </div>
+    <div class="result-actions result-actions-secondary">
+      <button class="btn btn-outline" id="findLabBtn" data-i18n="result.findLab">Find a lab near me</button>
+      <button class="btn btn-outline" id="exportResultBtn" data-i18n="result.exportReport">Export report</button>
+    </div>
+    <div class="result-actions result-actions-secondary">
+      <button class="btn btn-outline" id="shareResultBtn" data-i18n="result.share">Share result</button>
+    </div>
+  </section>
+
+  <!-- ================= HISTORY SCREEN ================= -->
+  <section class="screen" id="screen-history" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 data-i18n="history.title">History &amp; trend</h2>
+    </div>
+
+    <div class="notice notice-info" id="trendNoticeHistory" hidden></div>
+
+    <div class="chart-card">
+      <canvas id="trendChart" height="140"></canvas>
+      <p class="chart-caption" data-i18n="history.chartCaption">Pallor Index over time — a rising trend across several tests (not caused by illness or lighting) is worth mentioning to a doctor.</p>
+    </div>
+
+    <div id="historyList" class="history-list"></div>
+    <p id="historyEmpty" class="empty-note" data-i18n="history.empty" hidden>No screenings saved yet. Your results will appear here.</p>
+
+    <div class="result-actions">
+      <button class="btn btn-outline" id="exportHistoryBtn" data-i18n="history.exportFull">Export full report</button>
+      <button class="btn btn-outline" id="exportCsvBtn" data-i18n="history.exportCsv">Export as CSV</button>
+    </div>
+  </section>
+
+  <!-- ================= PROFILE SCREEN ================= -->
+  <section class="screen" id="screen-profile" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 data-i18n="profile.title">Your profile</h2>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.languageTitle">Language</h3>
+      <p data-i18n="profile.languageBody">Choose the language for the app's interface.</p>
+      <select id="langSelect" class="field-input"></select>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.riskTitle">Risk factors</h3>
+      <p data-i18n="profile.riskBody">Anemia risk depends on more than skin colour — this context helps interpret your results more sensibly. Stored only on this device.</p>
+
+      <label class="field-label" data-i18n="profile.age">Age
+        <input type="number" id="profAge" class="field-input" min="0" max="120" placeholder="e.g. 29">
+      </label>
+
+      <label class="field-label" data-i18n="profile.sex">Sex
+        <select id="profSex" class="field-input">
+          <option value="" data-i18n="profile.sexPreferNot">Prefer not to say</option>
+          <option value="female" data-i18n="profile.sexFemale">Female</option>
+          <option value="male" data-i18n="profile.sexMale">Male</option>
+          <option value="other" data-i18n="profile.sexOther">Other</option>
+        </select>
+      </label>
+
+      <div class="check-block check-block-inset" id="profFemaleFieldsBlock">
+        <label class="check-row" id="profPregnantRow" hidden><input type="checkbox" id="profPregnant"><span data-i18n="profile.pregnant">Currently pregnant</span></label>
+        <label class="check-row" id="profHeavyPeriodsRow" hidden><input type="checkbox" id="profHeavyPeriods"><span data-i18n="profile.heavyPeriods">Frequently heavy menstrual periods</span></label>
+      </div>
+
+      <label class="field-label" data-i18n="profile.diet">Diet
+        <select id="profDiet" class="field-input">
+          <option value="omnivore" data-i18n="profile.dietOmnivore">Eats meat/fish regularly</option>
+          <option value="vegetarian" data-i18n="profile.dietVegetarian">Vegetarian</option>
+          <option value="vegan" data-i18n="profile.dietVegan">Vegan</option>
+        </select>
+      </label>
+
+      <div class="check-block check-block-inset">
+        <label class="check-row"><input type="checkbox" id="profFamilyHistory"><span data-i18n="profile.familyHistory">Family history of thalassemia or sickle cell disease</span></label>
+        <label class="check-row"><input type="checkbox" id="profChronicCondition"><span data-i18n="profile.chronicCondition">Chronic kidney, GI (e.g. celiac/IBD), or similar condition</span></label>
+        <label class="check-row"><input type="checkbox" id="profIronSupplement"><span data-i18n="profile.ironSupplement">Currently taking an iron supplement</span></label>
+      </div>
+
+      <button class="btn btn-primary" id="saveProfileBtn" data-i18n="profile.save">Save profile</button>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.calibTitle">Camera calibration</h3>
+      <p data-i18n="profile.calibBody">Optional — photograph a plain white or light-grey surface once so future readings correct for your phone's colour bias and current lighting.</p>
+      <div class="notif-row">
+        <div>
+          <p class="notif-title" id="calibrationStatus" data-i18n="profile.calibNot">Not calibrated</p>
+          <p class="notif-sub" data-i18n="profile.calibSub">Improves colour-reading consistency across devices/lighting.</p>
+        </div>
+        <button class="btn btn-outline" id="calibrateBtn" data-i18n="profile.calibBtn">Calibrate</button>
+      </div>
+      <button class="btn btn-outline" id="clearCalibrationBtn" style="margin-top:10px;" data-i18n="profile.clearCalib" hidden>Clear calibration</button>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.baselineTitle">Personal baseline</h3>
+      <p data-i18n="profile.baselineBody">A fixed threshold is the same for everyone; your own normal isn't. Take a screening when you know you're not anemic (ideally around a normal blood test) and set it as your baseline — future results are then also compared against your own starting point, not just the general scale.</p>
+      <div class="notif-row">
+        <div>
+          <p class="notif-title" id="baselineStatus" data-i18n="profile.baselineNotSet">Not set</p>
+          <p class="notif-sub" data-i18n="profile.baselineSub">Set this from your most recent result, or from any entry in History.</p>
+        </div>
+        <button class="btn btn-outline" id="setBaselineBtn" data-i18n="profile.baselineSetFromLast">Set from last result</button>
+      </div>
+      <button class="btn btn-outline" id="clearBaselineBtn" style="margin-top:10px;" data-i18n="profile.baselineClear" hidden>Clear baseline</button>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.remindersTitle">Reminders</h3>
+      <div class="notif-row">
+        <div>
+          <p class="notif-title" data-i18n="profile.reminderTitle">Weekly screening reminder</p>
+          <p class="notif-sub" data-i18n="profile.reminderSub">Get a local reminder notification to run a screening.</p>
+        </div>
+        <button class="btn btn-outline" id="notifBtn" data-i18n="profile.notifEnable">Enable</button>
+      </div>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.lockTitle">App lock</h3>
+      <p data-i18n="profile.lockBody">Optional — require a 4-digit PIN to open AnemiaCheck, since your screening history is health data stored on this device.</p>
+      <div class="notif-row">
+        <div>
+          <p class="notif-title" id="lockStatus" data-i18n="profile.lockOff">Off</p>
+        </div>
+        <button class="btn btn-outline" id="lockToggleBtn" data-i18n="profile.lockEnable">Set up PIN</button>
+      </div>
+      <button class="btn btn-outline" id="lockDisableBtn" style="margin-top:10px;" data-i18n="profile.lockDisable" hidden>Turn off lock</button>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.backupTitle">Backup &amp; restore</h3>
+      <p data-i18n="profile.backupBody">Everything here is stored only on this device/browser — there's no account or cloud sync. Export a backup file before switching phones, clearing browser data, or reinstalling, and import it back afterwards.</p>
+      <div class="result-actions">
+        <button class="btn btn-outline" id="exportDataBtn" data-i18n="profile.exportBackup">Export backup</button>
+        <button class="btn btn-outline" id="importDataBtn" data-i18n="profile.importBackup">Import backup</button>
+      </div>
+      <input type="file" id="importDataInput" accept="application/json" hidden>
+    </div>
+  </section>
+
+  <!-- ================= CALIBRATION CAPTURE SCREEN ================= -->
+  <section class="screen" id="screen-calibrate" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="profile" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 data-i18n="calibrate.title">Calibrate camera</h2>
+    </div>
+    <p class="check-sub" style="padding:0 2px 14px;" data-i18n="calibrate.instructions">Fill the guide oval with a plain white or light-grey surface (a piece of paper works well) under the same lighting you'll use for screenings, then capture.</p>
+
+    <div class="camera-wrap">
+      <video id="calibVideo" playsinline autoplay muted></video>
+      <svg class="guide-overlay" viewBox="0 0 400 400" aria-hidden="true">
+        <defs>
+          <mask id="guideMaskCalib">
+            <rect width="400" height="400" fill="white"/>
+            <ellipse cx="200" cy="200" rx="120" ry="70" fill="black"/>
+          </mask>
+        </defs>
+        <rect width="400" height="400" fill="rgba(20,20,20,0.45)" mask="url(#guideMaskCalib)"/>
+        <ellipse cx="200" cy="200" rx="120" ry="70" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="8 7" opacity="0.9"/>
+      </svg>
+      <p class="camera-hint" data-i18n="calibrate.hint">Fill the oval with plain white/grey paper</p>
+    </div>
+    <canvas id="calibCanvas" hidden></canvas>
+    <div id="calibError" class="notice notice-warn" hidden></div>
+    <div class="capture-controls">
+      <div></div>
+      <button class="shutter-btn" id="calibCaptureBtn" aria-label="Capture calibration photo"></button>
+      <div></div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT SCREEN ================= -->
+  <section class="screen" id="screen-about" data-screen hidden>
+    <div class="screen-header">
+      <button class="icon-btn back-btn" data-nav="home" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <h2 data-i18n="about.title">About &amp; roadmap</h2>
+    </div>
+
+    <div class="about-block">
+      <p class="lang-note" data-i18n="about.languagesNote">This app is available in English, Hindi, Telugu, Tamil, and Spanish — change it any time in Profile &gt; Language. Some longer technical passages on this page stay in their original language.</p>
+
+      <h3 data-i18n="about.whatTitle">What this is</h3>
+      <p>AnemiaCheck screens for possible anemia by analysing the colour of the palpebral conjunctiva (inner eyelid) — the same region clinicians visually check for pallor. Reduced hemoglobin shows up as a lighter, less red tissue colour. An optional secondary check looks for yellowing of the eye (jaundice), which combined with pallor can suggest a different underlying cause.</p>
+
+      <h3 data-i18n="about.howTitle">How today's version works (v1.2 — hardened heuristic + ensemble cross-check)</h3>
+      <p>The current build takes three photos of the guide-oval region and analyses each in the CIE LAB colour space. Within each photo, pixels are first screened for specular glare and deep shadow (eyelashes, folds) and excluded; the remaining pixels are combined with a trimmed mean (not a plain average) so a cluster of non-tissue pixels can't skew the reading. Every frame also gets an automatic gray-world white-balance correction, blended with your optional manual calibration if you've set one, to reduce colour-cast differences between phones and lighting. Across the three shots, the median Pallor Index is used, and the spread between shots is checked — if they don't agree closely, you're told so rather than being handed a falsely precise number. The primary Lightness/Redness reading is then cross-checked against two further, independently-derived colour-space projections of the same measurement (HSV saturation and LAB chroma) — the result screen shows how many of these agree, e.g. "3 of 3 independent colour-signal estimators agree". This is <strong>not</strong> a set of separately trained machine-learning models — there is no labelled hemoglobin dataset available to this build to train or validate real models against (see "Evidence &amp; known accuracy" and "Production roadmap" below) — it's an honest cross-check between different mathematical views of the same photo, which catches cases where one formula alone would be thrown off by something the others aren't. Every result also ships with a High/Medium/Low confidence rating built from photo quality, shot agreement, cross-check agreement, and how close the reading sits to a tier boundary. A photo-quality gate still checks brightness, blur, and texture before any reading is trusted. Results are adjusted slightly for pregnancy/age where relevant, and your own risk factors and symptoms (from your Profile and the pre-test checklist) are shown alongside the colour reading — not blended into a fake combined score, since only a clinician should weigh those together. This all runs entirely on your device — no photo or data is uploaded anywhere. The colour engine's math (LAB conversion, trimmed statistics, white balance, ensemble cross-check, confidence scoring) has its own automated test suite — see <code>tests/color-engine.test.js</code>.</p>
+
+      <h3 data-i18n="about.evidenceTitle">Evidence &amp; known accuracy</h3>
+      <p>Camera-based conjunctiva screening is a real, published research area — but even the best peer-reviewed results fall well short of a laboratory blood test, and this app makes no claim otherwise. The most directly comparable published study (426 adult ER patients, iPhone conjunctiva photos vs. lab hemoglobin, Chen et al., <em>PLOS ONE</em> 2024) reported <strong>75.4% overall accuracy</strong> and an AUC of 0.90&ndash;0.92 for flagging hemoglobin below clinical transfusion thresholds &mdash; but a Bland&ndash;Altman error margin of <strong>&plusmn;4.9 g/dL</strong> against the true lab value, which is a wide swing in clinical terms. A separate ridge-regression study (135 participants, Universal College of Engineering &amp; Technology, 2020) found only a 0.70&ndash;0.72 correlation between predicted and lab hemoglobin. Every published camera-based method sits in this same range: a genuinely useful screening signal, not a diagnostic-grade measurement. Treat any result from this app, or from any smartphone anemia app, accordingly &mdash; as a prompt to get an actual blood test, never as a substitute for one.</p>
+
+      <h3 data-i18n="about.roadmapTitle">Production roadmap (v2 — trained model)</h3>
+      <p>A clinically-validated version replaces this heuristic with a model trained and cross-validated on a labelled conjunctiva dataset with real lab hemoglobin values &mdash; for example CP-AnemiC (children, Ghana, academic-use licence) or the dataset behind the PLOS ONE 2024 study above &mdash; reporting sensitivity/specificity against WHO hemoglobin thresholds rather than a single accuracy number, plus a pilot validation against real blood-test results. As of this build, neither dataset could be obtained from this development environment (CP-AnemiC is licensed for academic use only and would need the authors' permission before any production use; the PLOS ONE study's data repository wasn't reachable from here), so v2 remains a documented next step rather than a shipped feature — see <code>README.md</code> section 5 for the full upgrade path once a dataset is in hand.</p>
+
+      <h3 data-i18n="about.limitationsTitle">Limitations</h3>
+      <ul>
+        <li>Lighting, camera quality, and skin tone all affect colour readings — treat any single result as a screening flag, not a diagnosis.</li>
+        <li>Threshold adjustments for pregnancy/age are illustrative, not clinically validated. Skin-tone is shown as context, not used to silently shift your score, since we don't yet have the validated data to do that responsibly.</li>
+        <li>Not validated for children under medical supervision, or as a stand-alone clinical device.</li>
+        <li>Based on published research on comparable methods (see "Evidence &amp; known accuracy" above), even a well-built camera-based screen carries a real error margin of several g/dL against a lab value — this app has not itself been validated against blood tests.</li>
+        <li>If you feel unwell (fatigue, breathlessness, pale skin, dizziness), see a doctor regardless of what this tool shows.</li>
+      </ul>
+    </div>
+
+    <div class="about-block" id="diagBlock">
+      <h3 data-i18n="diag.title">Diagnostics</h3>
+      <div id="diagList" class="diag-list"></div>
+    </div>
+  </section>
+
+  <!-- Bottom nav -->
+  <nav class="bottom-nav">
+    <button class="nav-btn" data-nav="home" aria-label="Home">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 11.5 12 4l8 7.5M6 10v9h12v-9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="nav.home">Home</span>
+    </button>
+    <button class="nav-btn" data-nav="precheck" aria-label="Screen">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2" fill="none"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg>
+      <span data-i18n="nav.screen">Screen</span>
+    </button>
+    <button class="nav-btn" data-nav="history" aria-label="History">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span data-i18n="nav.history">History</span>
+    </button>
+    <button class="nav-btn" data-nav="profile" aria-label="Profile">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M5 20c1.2-3.6 4-5.4 7-5.4S17.8 16.4 19 20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <span data-i18n="nav.profile">Profile</span>
+    </button>
+    <button class="nav-btn" data-nav="about" aria-label="About">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 10.5v6M12 7.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span data-i18n="nav.about">About</span>
+    </button>
+  </nav>
+</div>
+
+<script src="js/i18n.js"></script>
+<script src="js/color-engine.js"></script>
+<script src="js/data-safety.js"></script>
+<script src="js/lock-crypto.js"></script>
+<script src="js/app-lock.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
