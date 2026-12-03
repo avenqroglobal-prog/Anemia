@@ -160,8 +160,11 @@
       EyeDetect.loadDetector().then(function (d) {
         detector = d; state = "ready";
         if (video) begin();
-      }, function () {
+      }, function (err) {
         state = "failed";
+        EyeDetect.lastError = String((err && err.message) || err);
+        if (window.console && console.warn) console.warn("Eye detector unavailable:", err);
+        if (chip) chip.title = EyeDetect.lastError;
         setChip(t("detect.unavailable"), "adjust");
       });
     }

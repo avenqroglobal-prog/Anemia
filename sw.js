@@ -1,5 +1,5 @@
 /* AnemiaCheck service worker — app-shell caching for offline + installability. */
-var CACHE_NAME = "anemiacheck-v8";
+var CACHE_NAME = "anemiacheck-v9";
 // Large offline detection assets: cached best-effort so a slow network can't block install.
 var HEAVY_ASSETS = [
   "./vendor/mediapipe/vision_bundle.mjs",

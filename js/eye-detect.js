@@ -71,10 +71,25 @@
     return new URL(path, document.baseURI).href;
   }
 
+  // Some static hosts / dev servers serve .mjs with a non-JavaScript MIME type,
+  // which makes a direct import() fail. Retry through a Blob with the right type.
+  function importBundle() {
+    var url = absolute("vendor/mediapipe/vision_bundle.mjs");
+    return import(url).catch(function (firstErr) {
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error("bundle HTTP " + r.status);
+        return r.text();
+      }).then(function (code) {
+        var blobUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+        return import(blobUrl).then(function (m) { URL.revokeObjectURL(blobUrl); return m; });
+      }).catch(function (e) { e.firstError = firstErr; throw e; });
+    });
+  }
+
   // Resolves to { detect(video, timestampMs) -> landmarks | null, close() }.
   // Rejects if the model cannot load (offline & uncached, old browser, ...).
   function loadDetector() {
-    return import(absolute("vendor/mediapipe/vision_bundle.mjs")).then(function (mod) {
+    return importBundle().then(function (mod) {
       return mod.FilesetResolver.forVisionTasks(absolute("vendor/mediapipe/wasm")).then(function (fileset) {
         function make(delegate) {
           return mod.FaceLandmarker.createFromOptions(fileset, {
@@ -105,7 +120,8 @@
     eyeRegionFromLandmarks: eyeRegionFromLandmarks,
     pickBestRegion: pickBestRegion,
     framingAdvice: framingAdvice,
-    loadDetector: loadDetector
+    loadDetector: loadDetector,
+    lastError: ""
   };
 
   if (typeof module !== "undefined" && module.exports) module.exports = EyeDetect;
