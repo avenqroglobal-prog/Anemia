@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#3f7d6e">
+<meta name="theme-color" content="#0d9488">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="AnemiaCheck — a non-invasive smartphone screening tool for anemia, using conjunctiva photo analysis.">
 <title>AnemiaCheck — Non-Invasive Screening</title>
 
@@ -63,6 +64,16 @@
   <!-- Offline / install toast -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+  <!-- QR summary modal -->
+  <div id="qrModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card">
+      <h3 id="qrModalTitle" data-i18n="result.qrTitle">Scan to copy this summary</h3>
+      <div id="qrBox" class="qr-box"></div>
+      <p class="qr-hint" data-i18n="result.qrHint">Plain text only — nothing is uploaded.</p>
+      <button class="btn btn-primary" id="qrCloseBtn" data-i18n="result.qrClose">Close</button>
+    </div>
+  </div>
+
   <!-- Service-worker update banner -->
   <div id="updateBanner" class="update-banner" hidden>
     <span data-i18n="toast.updateAvailable">A new version is ready — tap to update</span>
@@ -71,28 +82,25 @@
   <!-- ================= HOME SCREEN ================= -->
   <section class="screen" id="screen-home" data-screen>
     <div class="hero">
+      <div class="hero-aurora" aria-hidden="true"><span></span><span></span><span></span></div>
       <svg class="hero-bg" viewBox="0 0 800 400" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="var(--hero-a)"/>
-            <stop offset="100%" stop-color="var(--hero-b)"/>
-          </linearGradient>
-        </defs>
-        <rect width="800" height="400" fill="url(#heroGrad)"/>
-        <path d="M-20 300 L40 300 L55 220 L70 340 L85 260 L100 300 L180 300 L195 220 L210 340 L225 260 L240 300 L320 300 L335 220 L350 340 L365 260 L380 300 L460 300 L475 220 L490 340 L505 260 L520 300 L600 300 L615 220 L630 340 L645 260 L660 300 L740 300 L755 220 L770 340 L785 260 L800 300 L820 300" fill="none" stroke="var(--hero-line)" stroke-width="3" opacity="0.5" stroke-linejoin="round"/>
-        <circle cx="680" cy="90" r="70" fill="var(--hero-dot)" opacity="0.18"/>
-        <circle cx="90" cy="80" r="40" fill="var(--hero-dot)" opacity="0.14"/>
+        <path class="hero-pulse" d="M-20 300 L40 300 L55 220 L70 340 L85 260 L100 300 L180 300 L195 220 L210 340 L225 260 L240 300 L320 300 L335 220 L350 340 L365 260 L380 300 L460 300 L475 220 L490 340 L505 260 L520 300 L600 300 L615 220 L630 340 L645 260 L660 300 L740 300 L755 220 L770 340 L785 260 L800 300 L820 300" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
       </svg>
       <div class="hero-content">
         <p class="eyebrow" data-i18n="home.eyebrow">Screening tool · v1.1</p>
         <h1 data-i18n="home.title">Check for signs of anemia with just a photo.</h1>
         <p class="lede" data-i18n="home.lede">AnemiaCheck analyzes the colour of your inner eyelid to flag possible anemia — no blood draw, no lab visit. Fast, private, and works on your phone.</p>
+        <div class="chip-row">
+          <span class="chip" data-i18n="home.chip1">100% on-device</span>
+          <span class="chip" data-i18n="home.chip2">5 languages</span>
+          <span class="chip" data-i18n="home.chip3">Works offline</span>
+        </div>
         <button class="btn btn-primary btn-lg" data-nav="precheck" data-i18n="home.cta">Start a screening</button>
         <p class="hero-note" data-i18n="home.note">Takes about 60 seconds · 3 quick photos for accuracy · Nothing leaves your device</p>
       </div>
     </div>
 
-    <div class="cards-row">
+    <div class="cards-row steps">
       <div class="info-card">
         <div class="info-icon">1</div>
         <h3 data-i18n="home.step1Title">Pull down your eyelid</h3>
@@ -107,6 +115,30 @@
         <div class="info-icon">3</div>
         <h3 data-i18n="home.step3Title">Get your result</h3>
         <p data-i18n="home.step3Body">We analyse the colour, factor in your risk profile, and flag anything urgent.</p>
+      </div>
+    </div>
+
+    <h2 class="section-title" data-i18n="home.featTitle">What's inside</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <span class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 12s3.6-6.5 9-6.5S21 12 21 12s-3.6 6.5-9 6.5S3 12 3 12Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></span>
+        <h3 data-i18n="home.feat1Title">Auto eye detection</h3>
+        <p data-i18n="home.feat1Body">AI finds your eyelid in the camera — no manual aligning.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3s6 6.2 6 10.4A6 6 0 0 1 6 13.4C6 9.2 12 3 12 3Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></span>
+        <h3 data-i18n="home.feat2Title">Haemoglobin range</h3>
+        <p data-i18n="home.feat2Body">An illustrative g/dL range with the WHO cutoff for your profile.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.8" fill="none"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.8" fill="none"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M14 14h2.5v2.5H14zM18 18h2.5M18 14v1.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></span>
+        <h3 data-i18n="home.feat3Title">Report + QR</h3>
+        <p data-i18n="home.feat3Body">A one-page printable report and a scannable summary.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10H4Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></span>
+        <h3 data-i18n="home.feat4Title">Voice &amp; accessibility</h3>
+        <p data-i18n="home.feat4Body">Spoken help in your language, plus large-text and high-contrast modes.</p>
       </div>
     </div>
 
@@ -164,6 +196,9 @@
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <h2 id="captureTitle">Take a photo</h2>
+      <button class="icon-btn tip-btn" id="tipSpeakBtn" type="button" aria-label="Read aloud" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 10v4h3.5L12 18V6L7.5 10H4Z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>
+      </button>
     </div>
 
     <div class="shot-progress" id="shotProgress" hidden>
@@ -176,6 +211,9 @@
     <div class="camera-wrap">
       <video id="video" playsinline autoplay muted></video>
       <canvas id="frameCanvas" hidden></canvas>
+      <canvas id="eyeOverlay" class="eye-overlay" aria-hidden="true"></canvas>
+      <div class="viewfinder" aria-hidden="true"><i></i><i></i><i></i><i></i><span class="scan-line"></span></div>
+      <p class="detect-chip" id="detectChip" role="status" aria-live="polite" hidden></p>
       <svg class="guide-overlay" id="guideConjunctiva" viewBox="0 0 400 400" aria-hidden="true">
         <defs>
           <mask id="guideMask">
@@ -280,6 +318,13 @@
 
     <div class="result-card" id="resultCard">
       <div class="result-crop-wrap">
+        <div class="gauge" id="gauge" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <circle class="gauge-track" cx="60" cy="60" r="52"/>
+            <circle class="gauge-fill" id="gaugeFill" cx="60" cy="60" r="52" stroke-dasharray="0 326.7"/>
+          </svg>
+          <span class="gauge-value" id="gaugeValue">—</span>
+        </div>
         <canvas id="cropPreview" width="160" height="100"></canvas>
       </div>
       <div class="result-main">
@@ -322,6 +367,18 @@
       </div>
     </div>
 
+    <div class="hb-card" id="hbCard" hidden>
+      <h3 data-i18n="result.hbTitle">Illustrative haemoglobin range</h3>
+      <p class="hb-range"><span id="hbLow">—</span> – <span id="hbHigh">—</span> <small>g/dL</small></p>
+      <div class="hb-scale" aria-hidden="true">
+        <span class="hb-band" id="hbBand"></span>
+        <span class="hb-cutoff" id="hbCutoffMark"></span>
+      </div>
+      <div class="hb-scale-labels" aria-hidden="true"><span>4</span><span>8</span><span>12</span><span>16</span></div>
+      <p class="hb-meta" id="hbCutoffText">—</p>
+      <p class="hb-disclaimer" data-i18n="result.hbDisclaimer">Not validated.</p>
+    </div>
+
     <div class="notice notice-info" id="howToReadNotice">
       <strong data-i18n="result.howToReadStrong">How to read this:</strong>
       <span id="howToReadBefore"></span><a href="#" data-nav="about" id="howToReadLink" data-i18n="result.howToReadLink">About &amp; Roadmap</a><span id="howToReadAfter"></span>
@@ -337,6 +394,8 @@
     </div>
     <div class="result-actions result-actions-secondary">
       <button class="btn btn-outline" id="shareResultBtn" data-i18n="result.share">Share result</button>
+      <button class="btn btn-outline" id="qrBtn" data-i18n="result.qrShow">Show QR summary</button>
+      <button class="btn btn-outline" id="speakResultBtn" data-i18n="voice.readAloud" hidden>Read aloud</button>
     </div>
   </section>
 
@@ -356,6 +415,11 @@
       <p class="chart-caption" data-i18n="history.chartCaption">Pallor Index over time — a rising trend across several tests (not caused by illness or lighting) is worth mentioning to a doctor.</p>
     </div>
 
+    <div class="chart-card" id="hbChartCard" hidden>
+      <canvas id="hbChart" height="160"></canvas>
+      <p class="chart-caption" data-i18n="history.hbCaption">Estimated haemoglobin range over time.</p>
+    </div>
+
     <div id="historyList" class="history-list"></div>
     <p id="historyEmpty" class="empty-note" data-i18n="history.empty" hidden>No screenings saved yet. Your results will appear here.</p>
 
@@ -372,6 +436,26 @@
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <h2 data-i18n="profile.title">Your profile</h2>
+    </div>
+
+    <div class="about-block">
+      <h3 data-i18n="profile.prefsTitle">Display &amp; accessibility</h3>
+      <p class="pref-label" data-i18n="prefs.theme">Theme</p>
+      <div class="segmented" id="prefTheme" role="group" aria-label="Theme">
+        <button type="button" data-value="auto" data-i18n="prefs.themeAuto">Auto</button>
+        <button type="button" data-value="light" data-i18n="prefs.themeLight">Light</button>
+        <button type="button" data-value="dark" data-i18n="prefs.themeDark">Dark</button>
+      </div>
+      <p class="pref-label" data-i18n="prefs.textSize">Text size</p>
+      <div class="segmented" id="prefSize" role="group" aria-label="Text size">
+        <button type="button" data-value="normal" data-i18n="prefs.sizeNormal">Normal</button>
+        <button type="button" data-value="large" data-i18n="prefs.sizeLarge">Large</button>
+        <button type="button" data-value="xlarge" data-i18n="prefs.sizeXlarge">Extra large</button>
+      </div>
+      <label class="switch-row"><span data-i18n="prefs.voice">Spoken guidance</span><input type="checkbox" id="prefVoice" class="switch"></label>
+      <label class="switch-row"><span data-i18n="prefs.autoDetect">Automatic eye detection</span><input type="checkbox" id="prefAutoDetect" class="switch"></label>
+      <label class="switch-row"><span data-i18n="prefs.reduceMotion">Reduce motion</span><input type="checkbox" id="prefReduceMotion" class="switch"></label>
+      <label class="switch-row"><span data-i18n="prefs.contrast">High contrast</span><input type="checkbox" id="prefContrast" class="switch"></label>
     </div>
 
     <div class="about-block">
@@ -579,7 +663,14 @@
 
 <script src="js/i18n.js"></script>
 <script src="js/color-engine.js"></script>
+<script src="vendor/qrcode/qrcode.js"></script>
+<script src="js/prefs.js"></script>
 <script src="js/data-safety.js"></script>
+<script src="js/hb-estimate.js"></script>
+<script src="js/eye-detect.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/report.js"></script>
+<script src="js/features.js"></script>
 <script src="js/lock-crypto.js"></script>
 <script src="js/app-lock.js"></script>
 <script src="js/app.js"></script>

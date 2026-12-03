@@ -26,6 +26,7 @@
 
     if (name === "capture") {
       startCamera();
+      if (window.Features) Features.onCaptureShown();
       setCaptureMode(shotFlow.mode); // re-apply guide/labels in case mode changed elsewhere
       updateShotDots();
       updateShotProgressLabel();
@@ -290,6 +291,7 @@
     settleTimer = setTimeout(function () { setCameraReady(true); }, CAMERA_SETTLE_MS);
     setupTorch(stream);
     startLiveMeter();
+    if (window.Features) Features.onCameraStarted(video);
   }
 
   function startCamera() {
@@ -316,6 +318,7 @@
 
   function stopCamera() {
     stopLiveMeter();
+    if (window.Features) Features.onCameraStopped();
     clearTimeout(settleTimer);
     if (currentStream) {
       currentStream.getTracks().forEach(function (t) { t.stop(); });
@@ -391,6 +394,7 @@
     var tmp = document.createElement("canvas");
     tmp.width = w; tmp.height = h;
     tmp.getContext("2d").drawImage(video, 0, 0, w, h);
+    if (window.Features && shotFlow.mode === "conjunctiva") tmp.__autoRegion = Features.currentRegion();
     var avg = sampleAvgColor(tmp, shotFlow.mode);
     el.hidden = false;
     dot.className = "live-meter-dot";
@@ -433,6 +437,7 @@
     shotCanvas.width = w;
     shotCanvas.height = h;
     shotCanvas.getContext("2d").drawImage(video, 0, 0, w, h);
+    if (window.Features && shotFlow.mode === "conjunctiva") shotCanvas.__autoRegion = Features.currentRegion();
     processCapturedFrame(shotCanvas, false);
   });
 
@@ -466,6 +471,12 @@
   // frame (which may have different pixel dimensions) to crop the region
   // the user was shown, then sample only the pixels inside that ellipse.
   function getGuideCrop(canvas, mode) {
+    var auto = canvas.__autoRegion; // set by the capture/meter code when an eye was auto-detected
+    if (auto && mode !== "sclera") {
+      var acx = auto.x + auto.w / 2, acy = auto.y + auto.h / 2;
+      var arx = (auto.w / 2) * 0.9, ary = (auto.h / 2) * 0.9;
+      return { cx: acx, cy: acy, rx: arx, ry: ary, boxX: acx - arx, boxY: acy - ary, boxW: arx * 2, boxH: ary * 2 };
+    }
     var w = canvas.width, h = canvas.height;
     var side = Math.min(w, h); // the preview shows a centre-cropped square
     var offsetX = (w - side) / 2;
@@ -1038,6 +1049,10 @@
         baselineEl.hidden = true;
       }
     }
+
+    if (window.Features) {
+      Features.onResultRendered({ result: result, mode: mode, cls: cls, profile: profile, flagged: !!flagged, confidenceLevel: confidence.level });
+    }
   }
 
   /* ---------------- Health profile (localStorage) ---------------- */
@@ -1466,6 +1481,7 @@
     }
 
     drawTrendChart(list.slice().reverse()); // chronological order for the chart
+    if (window.Features) Features.onHistoryRendered(list, loadProfile());
   }
 
   function drawTrendChart(list) {
@@ -1562,6 +1578,8 @@
     "th{color:#6b5f56;font-weight:600;}" +
     ".notice{background:#fbe0da;border:1px solid #a32f22;border-radius:8px;padding:10px 14px;font-size:0.85rem;margin:14px 0;}" +
     ".disclaimer{background:#f5ecdb;border-radius:8px;padding:12px 14px;font-size:0.82rem;margin-top:20px;}" +
+    ".hb{border:1px solid #e7ddd0;border-radius:10px;padding:10px 14px;margin:14px 0;}.hb h2{font-size:0.95rem;margin:0 0 4px;}.hb .big{font-size:1.5rem;font-weight:800;margin:0;}.hb .warn{color:#a32f22;font-size:0.82rem;}" +
+    ".qr{text-align:center;margin:16px 0;}.qr svg{width:160px;height:160px;}" +
     "@media print{ .no-print{ display:none; } }";
 
   function openReportWindow(title, bodyHtml) {
@@ -1597,19 +1615,15 @@
       var mode = lastAnalysis.mode || "conjunctiva";
       var profile = loadProfile();
       var cls = mode === "sclera" ? classifyJaundice(lastAnalysis.b, lastAnalysis) : classify(lastAnalysis.pallorIndex, profile, lastAnalysis);
-      var body =
-        "<h1>AnemiaCheck screening summary</h1>" +
-        "<p class='sub'>Generated " + escapeHtml(new Date().toLocaleString()) + "</p>" +
-        "<table><tr><th>Result</th><td>" + escapeHtml(cls.label) + "</td></tr>" +
-        "<tr><th>Mode</th><td>" + (mode === "sclera" ? "Jaundice / sclera check" : "Conjunctiva pallor check") + "</td></tr>" +
-        "<tr><th>Pallor Index</th><td>" + lastAnalysis.pallorIndex.toFixed(1) + "</td></tr>" +
-        "<tr><th>Lightness (L*)</th><td>" + lastAnalysis.L.toFixed(1) + "</td></tr>" +
-        "<tr><th>a* (red-green)</th><td>" + lastAnalysis.a.toFixed(1) + "</td></tr>" +
-        "<tr><th>b* (yellow-blue)</th><td>" + lastAnalysis.b.toFixed(1) + "</td></tr>" +
-        "<tr><th>ITA</th><td>" + lastAnalysis.ita.toFixed(1) + "&deg;</td></tr></table>" +
-        "<p>" + escapeHtml(cls.sub) + "</p>" +
-        (lastWasFlagged ? "<div class='notice'>This photo failed the app's quality check and was used anyway — treat this reading as low-confidence.</div>" : "") +
-        "<div class='disclaimer'><strong>Not a diagnosis.</strong> This is output from a student-built screening heuristic (AnemiaCheck), not a validated medical device. Please discuss this result with a qualified clinician, especially alongside symptoms or blood-test results.</div>";
+      var summary = window.Features ? Features.getLastSummary() : null; // same numbers the result screen showed
+      var reportOpts = Object.assign({
+        dateIso: new Date().toISOString(), mode: mode, tierLabel: cls.label,
+        pallorIndex: lastAnalysis.pallorIndex, flagged: lastWasFlagged
+      }, summary ? { hbRange: summary.hbRange, thresholdHb: summary.thresholdHb, hbRelation: summary.hbRelation, confidence: summary.confidence } : {});
+      reportOpts.tierLabel = cls.label;
+      var qr = Report.makeQrSvg(Report.buildShareSummary(Object.assign({}, reportOpts, { tierLabel: Report.tierEnglish(cls.tier, mode) })));
+      var body = Report.buildReportHtml(reportOpts, qr) +
+        "<p>" + escapeHtml(cls.sub) + "</p>";
       openReportWindow("AnemiaCheck result", body);
     });
   }
@@ -1675,7 +1689,8 @@
       var cls = mode === "sclera" ? classifyJaundice(lastAnalysis.b, lastAnalysis) : classify(lastAnalysis.pallorIndex, profile, lastAnalysis);
       var text = I18N.t("app.name") + ": " + cls.label +
         (mode === "sclera" ? " (" + I18N.t("result.metricJaundice") + " " + lastAnalysis.b.toFixed(1) + ")"
-                            : " (" + I18N.t("result.metricPallor") + " " + lastAnalysis.pallorIndex.toFixed(1) + ")");
+                            : " (" + I18N.t("result.metricPallor") + " " + lastAnalysis.pallorIndex.toFixed(1) + ")") +
+        " — " + I18N.t("home.disclaimerStrong");
       navigator.share({ title: I18N.t("app.name"), text: text }).catch(function () {
         /* user cancelled the native share sheet — not an error */
       });
@@ -1851,6 +1866,7 @@
     refreshNotifBtn();
     AppLock.refreshUI();
     refreshBaselineUI();
+    if (window.Features) Features.refresh();
     if (langSelectEl) langSelectEl.value = I18N.getLang();
     var activeScreen = screens.filter(function (s) { return !s.hidden; })[0];
     var activeName = activeScreen ? activeScreen.id.replace("screen-", "") : "";
@@ -1925,5 +1941,6 @@
   /* ---------------- Init ---------------- */
   I18N.applyTranslations();
   populateHowToRead();
+  if (window.Features) Features.init({ getMode: function () { return shotFlow.mode; }, showToast: showToast });
   AppLock.bootUnlock(function () { showScreen("home"); });
 })();

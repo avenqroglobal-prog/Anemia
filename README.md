@@ -1,4 +1,4 @@
-# AnemiaCheck — Installable PWA (v1.3, hardened data handling)
+# AnemiaCheck — Installable PWA (v2.0, premium UI + smart features)
 
 A non-invasive anemia screening app: photograph the inner eyelid (conjunctiva),
 get a colour-based pallor screening result, track results over time, and
@@ -56,7 +56,8 @@ already-visited screens, and keeps your screening history on-device.
 
 Automated headless-browser and Node tests were run against this build before delivery:
 
-- Four Node suites, run them all with `node tests/color-engine.test.js && node tests/i18n.test.js && node tests/data-safety.test.js && node tests/lock-crypto.test.js`:
+- Nine Node suites, run them all with `for f in tests/*.test.js; do node $f || exit 1; done` (PowerShell: `Get-ChildItem tests/*.test.js | % { node $_.FullName }`):
+  - New in v2.0: `hb-estimate` (12), `eye-detect` (6), `voice` (3), `report` (7), `prefs` (5).
   - `color-engine` (38 groups): LAB/HSV maths, trimmed mean, gray-world white balance, pallor scoring, tier classification, estimator agreement, baseline comparison, confidence scoring.
   - `i18n` (9 groups): translation lookup, fallback, and a key-coverage check across all five languages.
   - `data-safety` (21 groups): backup validation of untrusted input and CSV formula-injection protection.
@@ -267,6 +268,15 @@ below; each fix is covered by tests unless noted.
 - **Offline cache complete.** The service worker now precaches the new scripts
   and the maskable/Apple icons; cache bumped to `anemiacheck-v6`.
 
+## 4d. What changed in v2.0 (premium UI + smart features)
+
+- **Redesigned UI**: glass surfaces, aurora hero, animated gauge, light/dark/auto theme, floating mobile nav and desktop sidebar.
+- **Auto eye detection**: MediaPipe Face Landmarker finds the lower eyelid and steers the analysis crop. It needs a visible face and falls back to the manual oval if detection fails or is unavailable. Runs fully on-device.
+- **Estimated haemoglobin range + chart**: shown against the WHO cutoff for the profile. **This is an assumption-based illustration, not a fitted or validated model** (see `js/hb-estimate.js`). It is always a range, labelled "not validated". Do not present it as a measurement until fitted on paired photo/lab data.
+- **Report + QR share**: printable report with a QR holding a short, ASCII, no-identity summary (tier, index, range, disclaimers).
+- **Voice + accessibility**: optional spoken guidance in the app language, text size, high contrast, reduce motion.
+- `vendor/` adds about 13 MB (MediaPipe wasm + model). Camera and live detection need a real-device test; they could not be exercised in the automated browser.
+
 ### Clinical validation status
 
 **None of the thresholds in this app are clinically validated.** The
@@ -315,6 +325,13 @@ planning:
 ├── js/color-engine.js         # pure colour-science + statistics + CUTOFFS (unit-tested, no DOM dependency)
 ├── js/data-safety.js          # backup validation + formula-safe CSV (unit-tested, no DOM dependency)
 ├── js/lock-crypto.js          # salted PBKDF2 PIN hashing + lockout rules (unit-tested, no DOM dependency)
+├── js/hb-estimate.js          # illustrative Hb range + WHO cutoffs (unit-tested)
+├── js/eye-detect.js           # MediaPipe eye-region detection + framing advice (unit-tested)
+├── js/voice.js                # spoken guidance via SpeechSynthesis (unit-tested)
+├── js/report.js               # printable report + QR share summary (unit-tested)
+├── js/prefs.js                # theme / text size / accessibility prefs (unit-tested)
+├── js/features.js             # glue: gauge, Hb card, detection overlay, QR modal, prefs UI
+├── vendor/                    # MediaPipe + qrcode-generator, bundled offline (see vendor/README.md)
 ├── js/app-lock.js             # App Lock screen/keypad UI
 ├── js/app.js                   # routing, camera, capture pipeline, history, install, notifications
 ├── tests/color-engine.test.js  # automated regression tests — run: node tests/color-engine.test.js

@@ -1,12 +1,19 @@
 /* AnemiaCheck service worker — app-shell caching for offline + installability. */
-var CACHE_NAME = "anemiacheck-v6";
+var CACHE_NAME = "anemiacheck-v7";
 var APP_SHELL = [
   "./",
   "./index.html",
   "./css/styles.css",
   "./js/i18n.js",
   "./js/color-engine.js",
+  "./js/prefs.js",
   "./js/data-safety.js",
+  "./js/hb-estimate.js",
+  "./js/eye-detect.js",
+  "./js/voice.js",
+  "./js/report.js",
+  "./js/features.js",
+  "./vendor/qrcode/qrcode.js",
   "./js/lock-crypto.js",
   "./js/app-lock.js",
   "./js/app.js",
