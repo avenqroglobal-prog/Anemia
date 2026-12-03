@@ -22,14 +22,12 @@ You need any static file server — a PWA's camera + install features require
 
 **Option A — Python (already on most machines):**
 ```bash
-cd anemia-pwa
 python3 -m http.server 8080
 ```
 Open `http://localhost:8080` in Chrome/Edge/Safari.
 
 **Option B — Node:**
 ```bash
-cd anemia-pwa
 npx serve -l 8080
 ```
 
@@ -37,7 +35,7 @@ npx serve -l 8080
 
 Local testing on a phone needs HTTPS. The fastest free way:
 
-1. Push this folder to a GitHub repo.
+1. Push this folder to a GitHub repo (the app files sit at the repo root, so a static host can publish the repo as-is).
 2. Enable **GitHub Pages** (Settings → Pages → deploy from branch) — free HTTPS
    URL in ~1 minute.
    — or —
@@ -307,7 +305,7 @@ planning:
 ## 6. File structure
 
 ```
-anemia-pwa/
+./
 ├── index.html               # single-page app shell (all screens)
 ├── manifest.json             # PWA manifest (installability)
 ├── sw.js                      # service worker (offline caching, cache-busted per release)
