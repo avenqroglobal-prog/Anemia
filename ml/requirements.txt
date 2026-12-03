@@ -1,0 +1,6 @@
+numpy
+pillow
+scikit-learn
+joblib
+torch
+torchvision
