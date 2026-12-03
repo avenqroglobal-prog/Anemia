@@ -44,6 +44,7 @@
     Prefs.applyPrefs(prefs, document.documentElement);
     syncPrefsUi();
     refreshVoiceButtons();
+    if (!prefs.voice) Voice.stop();
   }
 
   function wirePrefs() {
@@ -87,7 +88,7 @@
   /* ======================= Eye detection ======================= */
   var detection = (function () {
     var detector = null, state = "idle"; // idle | loading | ready | failed
-    var timer = null, video = null;
+    var timer = null, video = null, retryOnNext = true;
     var region = null, regionAt = 0, lastAdvice = "", lastSpokenAt = 0;
     var overlay = byId("eyeOverlay"), chip = byId("detectChip");
     var ADVICE_KEY = { noEye: "detect.noEye", moveCloser: "detect.moveCloser", moveBack: "detect.moveBack", good: "detect.good" };
@@ -108,7 +109,8 @@
     function draw(box, advice) {
       if (!overlay || !video || !video.videoWidth) return;
       var S = overlay.clientWidth || 300, dpr = window.devicePixelRatio || 1;
-      if (overlay.width !== S * dpr) { overlay.width = S * dpr; overlay.height = S * dpr; }
+      var px = Math.round(S * dpr);
+      if (overlay.width !== px) { overlay.width = px; overlay.height = px; }
       var ctx = overlay.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, S, S);
@@ -148,6 +150,7 @@
 
     function begin() {
       stopLoop();
+      if (state === "failed" && prefs.autoDetect && retryOnNext) { state = "idle"; retryOnNext = false; }
       if (!prefs.autoDetect || !video) { setChip(""); clearOverlay(); return; }
       if (state === "failed") { setChip(t("detect.unavailable"), "adjust"); return; }
       if (state === "ready") { timer = setInterval(tick, 140); return; }
@@ -165,7 +168,7 @@
 
     return {
       start: function (v) { video = v; lastAdvice = ""; begin(); },
-      stop: function () { stopLoop(); video = null; region = null; setChip(""); clearOverlay(); },
+      stop: function () { stopLoop(); Voice.stop(); retryOnNext = true; video = null; region = null; setChip(""); clearOverlay(); },
       restart: function () { if (video) { region = null; begin(); } else { setChip(""); } },
       // video-pixel box of a fresh, well-framed eye, else null (=> manual oval)
       current: function () { return (region && Date.now() - regionAt < 1200) ? region : null; }

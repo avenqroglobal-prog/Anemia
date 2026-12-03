@@ -283,7 +283,13 @@
     };
   }
 
-  function attachStream(stream) {
+  var camReq = 0, camPending = false;
+
+  function attachStream(stream, req) {
+    if (req !== camReq || currentStream) { // stale request: screen left or duplicate start
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      return;
+    }
     currentStream = stream;
     video.srcObject = stream;
     setCameraReady(false);
@@ -295,28 +301,33 @@
   }
 
   function startCamera() {
-    if (currentStream) return; // already running
+    if (currentStream || camPending) return; // already running or starting
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showCameraError(I18N.t("capture.errNoCamera"));
       return;
     }
     cameraError.hidden = true;
+    var req = ++camReq;
+    camPending = true;
+    function attach(s) { camPending = false; attachStream(s, req); }
     navigator.mediaDevices
       .getUserMedia({ video: buildVideoConstraints(facingMode), audio: false })
-      .then(attachStream)
+      .then(attach)
       .catch(function () {
         // Retry with plain constraints in case `advanced`/ideal resolution
         // was rejected outright by this browser.
         navigator.mediaDevices
           .getUserMedia({ video: { facingMode: facingMode }, audio: false })
-          .then(attachStream)
+          .then(attach)
           .catch(function () {
-            showCameraError(I18N.t("capture.errPermission"));
+            camPending = false;
+            if (req === camReq) showCameraError(I18N.t("capture.errPermission"));
           });
       });
   }
 
   function stopCamera() {
+    camReq++; camPending = false;
     stopLiveMeter();
     if (window.Features) Features.onCameraStopped();
     clearTimeout(settleTimer);
@@ -1051,7 +1062,7 @@
     }
 
     if (window.Features) {
-      Features.onResultRendered({ result: result, mode: mode, cls: cls, profile: profile, flagged: !!flagged, confidenceLevel: confidence.level });
+      try { Features.onResultRendered({ result: result, mode: mode, cls: cls, profile: profile, flagged: !!flagged, confidenceLevel: confidence.level }); } catch (e) { /* extras must never break the result */ }
     }
   }
 
@@ -1481,7 +1492,7 @@
     }
 
     drawTrendChart(list.slice().reverse()); // chronological order for the chart
-    if (window.Features) Features.onHistoryRendered(list, loadProfile());
+    if (window.Features) try { Features.onHistoryRendered(list, loadProfile()); } catch (e) { /* chart is optional */ }
   }
 
   function drawTrendChart(list) {

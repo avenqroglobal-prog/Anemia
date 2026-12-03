@@ -1,5 +1,12 @@
 /* AnemiaCheck service worker — app-shell caching for offline + installability. */
-var CACHE_NAME = "anemiacheck-v7";
+var CACHE_NAME = "anemiacheck-v8";
+// Large offline detection assets: cached best-effort so a slow network can't block install.
+var HEAVY_ASSETS = [
+  "./vendor/mediapipe/vision_bundle.mjs",
+  "./vendor/mediapipe/wasm/vision_wasm_internal.js",
+  "./vendor/mediapipe/wasm/vision_wasm_internal.wasm",
+  "./vendor/mediapipe/face_landmarker.task"
+];
 var APP_SHELL = [
   "./",
   "./index.html",
@@ -29,7 +36,9 @@ var APP_SHELL = [
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(APP_SHELL);
+      return cache.addAll(APP_SHELL).then(function () {
+        return Promise.all(HEAVY_ASSETS.map(function (u) { return cache.add(u).catch(function () {}); }));
+      });
     })
     // Deliberately no self.skipWaiting() here: a new SW should wait until
     // the page explicitly asks it to take over (see the "update available"
